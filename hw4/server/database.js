@@ -1,7 +1,5 @@
 const Pool = require('pg').Pool;
-
-// Muuda need oma PostgreSQL-i andmete järgi.
-// Andmebaas (database) peab olemas olema – loo see pgAdminis, nt nimega "hw4".
+.
 const pool = new Pool({
     user: "postgres",
     password: "postgres",

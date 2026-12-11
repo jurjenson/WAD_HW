@@ -5,34 +5,20 @@ export default createStore({
     posts: []
   },
   getters: {
-    allPosts: state => state.posts,
-    getPostById: state => id => state.posts.find(post => post.id === id)
+    allPosts: state => state.posts
   },
   mutations: {
     setPosts(state, posts) {
       state.posts = posts
-    },
-    incrementLikes(state, id) {
-        const post = state.posts.find(post => post.id === id)
-        if (post) post.likes++
-    },
-    resetLikes(state) {
-      state.posts.forEach(post => {
-         post.likes = 0
-      })
     }
   },
   actions: {
-    async fetchPosts({ commit, state }) {
-      if (state.posts.length > 0) return   // dont fetch again if posts are already there
-      try {
-        const response = await fetch('/posts.json')
-        if (!response.ok) throw new Error('HTTP error ' + response.status)
-        const posts = await response.json()
-        commit('setPosts', posts)
-      } catch (error) {
-        console.error('Could not load posts:', error)
-      }
+    async fetchPosts({ commit }) {
+      const response = await fetch('/posts', { credentials: 'include' })
+      const posts = await response.json()
+      if (!response.ok) throw new Error(posts.error || 'Could not load posts')
+      if (!Array.isArray(posts)) throw new Error('The server returned an invalid posts list')
+      commit('setPosts', posts)
     }
   }
 })
