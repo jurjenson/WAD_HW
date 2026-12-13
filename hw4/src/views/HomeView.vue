@@ -1,25 +1,20 @@
 <template>
   <div class="home">
+    <div class="side"></div>
+
     <main class="posts">
-      <div class="home-header">
-        <h1>Posts</h1>
-        <div class="actions">
-          <router-link class="button" :to="{ name: 'add-post' }">Add post</router-link>
-          <button type="button" :disabled="loading || deleting" @click="deleteAll">
-            {{ deleting ? 'Deleting...' : 'Delete all' }}
-          </button>
-          <button type="button" :disabled="loggingOut" @click="logout">
-            {{ loggingOut ? 'Logging out...' : 'Logout' }}
-          </button>
-        </div>
-      </div>
+      <button class="logout" @click="logout">Logout</button>
 
-      <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-      <p v-else-if="loading" class="status">Loading posts...</p>
-      <p v-else-if="posts.length === 0" class="status">There are no posts yet.</p>
-
+      <p v-if="posts.length === 0" class="status">There are no posts yet.</p>
       <PostItem v-for="post in posts" :key="post.id" :post="post" />
+
+      <div class="actions">
+        <router-link class="button" to="/addpost">Add post</router-link>
+        <button @click="deleteAll">Delete all</button>
+      </div>
     </main>
+
+    <div class="side"></div>
   </div>
 </template>
 
@@ -34,60 +29,19 @@ export default {
       return this.$store.getters.allPosts
     }
   },
-  data() {
-    return {
-      loading: true,
-      deleting: false,
-      loggingOut: false,
-      errorMessage: ''
-    }
-  },
   methods: {
-    async loadPosts() {
-      this.loading = true
-      this.errorMessage = ''
-      try {
-        await this.$store.dispatch('fetchPosts')
-      } catch (error) {
-        this.errorMessage = error.message
-      } finally {
-        this.loading = false
-      }
-    },
     async deleteAll() {
-      this.errorMessage = ''
-      this.deleting = true
-      try {
-        const response = await fetch('/posts', {
-          method: 'DELETE',
-          credentials: 'include'
-        })
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Could not delete posts')
-        this.$store.commit('setPosts', [])
-      } catch (error) {
-        this.errorMessage = error.message
-      } finally {
-        this.deleting = false
-      }
+      await fetch('/posts', { method: 'DELETE', credentials: 'include' })
+      this.$store.commit('setPosts', [])
     },
     async logout() {
-      this.errorMessage = ''
-      this.loggingOut = true
-      try {
-        const response = await fetch('/auth/logout', { credentials: 'include' })
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Could not log out')
-        await this.$router.replace({ name: 'login' })
-      } catch (error) {
-        this.errorMessage = error.message
-      } finally {
-        this.loggingOut = false
-      }
+      await fetch('/auth/logout', { credentials: 'include' })
+      this.$router.push('/login')
     }
   },
   mounted() {
-    this.loadPosts()
+    // võtab postitused serverist kui leht avatakse
+    this.$store.dispatch('fetchPosts')
   }
 }
 </script>
@@ -95,64 +49,60 @@ export default {
 <style scoped>
 .home {
   flex: 1;
+  display: flex;
+  gap: 20px;
   padding: 20px;
 }
 
-.posts {
-  width: min(100%, 700px);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.side {
+  flex: 1;
+  background-color: #ccc;
+  border-radius: 8px;
 }
 
-.home-header {
+.posts {
+  width: min(100%, 500px);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.logout {
+  align-self: center;
 }
 
 .actions {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  justify-content: space-between;
 }
 
 .button,
-.actions button {
+button {
   display: inline-block;
-  padding: 0.6rem 1rem;
+  padding: 5px 20px;
   border: none;
-  border-radius: 5px;
-  background-color: #333;
+  border-radius: 15px;
+  background-color: #8fb0e0;
   color: white;
   font: inherit;
+  font-size: 14px;
   cursor: pointer;
   text-decoration: none;
 }
 
-.actions button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.error {
-  color: #b42318;
+.button:hover,
+button:hover {
+  background-color: #6f95d0;
 }
 
 .status {
   color: #555;
+  text-align: center;
 }
 
 @media (max-width: 600px) {
-  .home {
-    padding: 16px;
-  }
-
-  .home-header {
-    align-items: flex-start;
+  .side {
+    display: none;
   }
 }
 </style>

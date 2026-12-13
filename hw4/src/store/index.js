@@ -16,8 +16,6 @@ export default createStore({
     async fetchPosts({ commit }) {
       const response = await fetch('/posts', { credentials: 'include' })
       const posts = await response.json()
-      if (!response.ok) throw new Error(posts.error || 'Could not load posts')
-      if (!Array.isArray(posts)) throw new Error('The server returned an invalid posts list')
       commit('setPosts', posts)
     }
   }

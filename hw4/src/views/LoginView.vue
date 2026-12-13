@@ -1,22 +1,23 @@
 <template>
   <main class="login-page">
     <form class="login-form" @submit.prevent="login">
-      <h1>Log in</h1>
+      <div class="row">
+        <label for="email">Email</label>
+        <input id="email" v-model="email" type="email" placeholder="Email" required>
+      </div>
 
-      <label for="email">Email</label>
-      <input id="email" v-model="email" type="email" autocomplete="email" required>
+      <div class="row">
+        <label for="password">Password</label>
+        <input id="password" v-model="password" type="password" placeholder="Password" required>
+      </div>
 
-      <label for="password">Password</label>
-      <input id="password" v-model="password" type="password" autocomplete="current-password" required>
+      <p v-if="errorMessage" class="message">{{ errorMessage }}</p>
 
-      <p v-if="errorMessage" class="message" role="alert">{{ errorMessage }}</p>
-
-      <button type="submit" :disabled="submitting">
-        {{ submitting ? 'Logging in...' : 'Log in' }}
-      </button>
-      <button type="button" class="signup-button" @click="$router.push({ name: 'signup' })">
-        Sign up
-      </button>
+      <div class="buttons">
+        <button type="submit">Login</button>
+        <span>Or</span>
+        <button type="button" @click="$router.push('/signup')">Signup</button>
+      </div>
     </form>
   </main>
 </template>
@@ -28,46 +29,23 @@ export default {
     return {
       email: '',
       password: '',
-      errorMessage: '',
-      submitting: false
-    }
-  },
-  created() {
-    if (this.$route.query.reason === 'auth-unavailable') {
-      this.errorMessage = 'Unable to verify your login. Please try again when the server is available.'
+      errorMessage: ''
     }
   },
   methods: {
     async login() {
-      this.errorMessage = ''
-      this.submitting = true
-      try {
-        const response = await fetch('/auth/login', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: this.email, password: this.password })
-        })
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Login failed')
+      const response = await fetch('/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: this.email, password: this.password })
+      })
+      const data = await response.json()
 
-        const requestedPath = this.$route.query.redirect
-        const destination = typeof requestedPath === 'string' &&
-          requestedPath.startsWith('/') &&
-          !requestedPath.startsWith('//')
-          ? requestedPath
-          : '/'
-        await this.$router.push(destination)
-      } catch (error) {
-        if (error instanceof SyntaxError) {
-          this.errorMessage = 'The server returned an invalid response. Please try again.'
-        } else {
-          this.errorMessage = error.message === 'Failed to fetch'
-            ? 'Unable to reach the server. Please try again.'
-            : error.message
-        }
-      } finally {
-        this.submitting = false
+      if (response.ok) {
+        this.$router.push('/')
+      } else {
+        this.errorMessage = data.error
       }
     }
   }
@@ -79,58 +57,61 @@ export default {
   flex: 1;
   display: flex;
   justify-content: center;
-  align-items: center;
-  padding: 2rem 1rem;
+  padding: 30px 16px;
 }
 
 .login-form {
-  width: min(100%, 560px);
+  width: 100%;
+  max-width: 380px;
+  align-self: flex-start;
+  background: #eef3e2;
+  padding: 20px 25px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.5rem;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row label {
+  width: 75px;
+  text-align: right;
+}
+
+.row input {
+  flex: 1;
+  padding: 7px 10px;
   border: 1px solid #ddd;
   border-radius: 8px;
-  background: #f9f9f9;
 }
 
-.login-form h1 {
-  font-size: 1.5rem;
+.buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
 }
 
-.login-form label {
-  font-weight: 600;
-}
-
-.login-form input {
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid #bbb;
-  border-radius: 4px;
-  font: inherit;
-}
-
-.login-form button {
-  align-self: flex-start;
-  padding: 0.7rem 1.25rem;
-  border: 0;
-  border-radius: 4px;
-  background: #333;
+button {
+  padding: 6px 22px;
+  border: none;
+  border-radius: 15px;
+  background: #8fb0e0;
   color: white;
-  font: inherit;
   cursor: pointer;
 }
 
-.login-form button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.login-form .signup-button {
-  background: #666;
+button:hover {
+  background: #6f95d0;
 }
 
 .message {
-  color: #b42318;
+  color: #c0392b;
+  font-size: 14px;
 }
 </style>

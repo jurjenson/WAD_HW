@@ -11,8 +11,8 @@ const routes = [
   { path: '/login', name: 'login', component: LoginView },
   { path: '/signup', name: 'signup', component: SignupView },
   { path: '/contacts', name: 'contacts', component: ContactsView },
-  { path: '/posts/new', name: 'add-post', component: AddPostView, meta: { requiresAuth: true } },
-  { path: '/posts/:id', name: 'post', component: PostView, meta: { requiresAuth: true } }
+  { path: '/addpost', name: 'add-post', component: AddPostView, meta: { requiresAuth: true } },
+  { path: '/post/:id', name: 'post', component: PostView, meta: { requiresAuth: true } }
 ]
 
 const router = createRouter({
@@ -20,24 +20,18 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach(async to => {
+// kui leht vajab sisselogimist, küsime serverilt kas jwt on olemas
+router.beforeEach(async (to) => {
   if (!to.meta.requiresAuth) return true
 
   try {
     const response = await fetch('/auth/authenticate', { credentials: 'include' })
-    if (!response.ok) throw new Error(`Authentication check failed (${response.status})`)
-
-    const { authenticated } = await response.json()
-    if (authenticated) return true
-
-    return { name: 'login', query: { redirect: to.fullPath } }
+    const data = await response.json()
+    if (data.authenticated) return true
   } catch (error) {
-    console.error('Could not verify authentication:', error)
-    return {
-      name: 'login',
-      query: { redirect: to.fullPath, reason: 'auth-unavailable' }
-    }
+    console.log(error)
   }
+  return { name: 'login' }
 })
 
 export default router

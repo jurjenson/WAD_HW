@@ -1,6 +1,6 @@
 <template>
     <footer>
-        <p>&copy; {{ year }} WAD Homework 3 - University of Tartu</p>
+        <p>&copy; {{ year }} WAD Homework 4 - University of Tartu</p>
         <p>Contact: team@example.com</p>
     </footer>
 </template>

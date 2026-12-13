@@ -18,9 +18,9 @@
         </ul>
       </div>
 
-      <p v-if="errorMessage" class="errors" role="alert">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="errors">{{ errorMessage }}</p>
 
-      <button type="submit" :disabled="submitting">{{ submitting ? 'Signing up...' : 'Signup' }}</button>
+      <button type="submit">Signup</button>
       <p class="login-link">Already registered? <router-link to="/login">Log in</router-link></p>
     </form>
   </div>
@@ -34,8 +34,7 @@ export default {
       email: '',
       password: '',
       errors: [],
-      errorMessage: '',
-      submitting: false
+      errorMessage: ''
     };
   },
   methods: {
@@ -58,29 +57,20 @@ export default {
     async signup() {
       this.errors = this.validatePassword(this.password)
       this.errorMessage = ''
-      if (this.errors.length) return
+      if (this.errors.length > 0) return
 
-      this.submitting = true
-      try {
-        const response = await fetch('/auth/signup', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: this.email, password: this.password })
-        })
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Signup failed')
-        await this.$router.push({ name: 'home' })
-      } catch (error) {
-        if (error instanceof SyntaxError) {
-          this.errorMessage = 'The server returned an invalid response. Please try again.'
-        } else {
-          this.errorMessage = error.message === 'Failed to fetch'
-            ? 'Unable to reach the server. Please try again.'
-            : error.message
-        }
-      } finally {
-        this.submitting = false
+      const response = await fetch('/auth/signup', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: this.email, password: this.password })
+      })
+      const data = await response.json()
+
+      if (response.ok) {
+        this.$router.push('/')
+      } else {
+        this.errorMessage = data.error
       }
     },
   },
@@ -137,11 +127,6 @@ export default {
   padding-left: 20px;
 }
 
-.success {
-  color: green;
-  margin: 0;
-}
-
 .login-link {
   text-align: center;
   font-size: 14px;
@@ -161,8 +146,4 @@ button:hover {
   background: #6f95d0;
 }
 
-button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
 </style>

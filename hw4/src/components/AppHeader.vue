@@ -2,9 +2,8 @@
   <header>
       <nav>
         <router-link to="/">Home</router-link>
-        <router-link to="/contacts">Contact us</router-link>
-        <router-link to="/login">Log in</router-link>
-        <router-link to="/signup">Signup</router-link>
+        <span class="sep">|</span>
+        <router-link to="/contacts">Contacts</router-link>
       </nav>
   </header>
 </template>
@@ -30,6 +29,10 @@ nav a {
   padding: 0.5rem 1rem;
   border-radius: 4px;
   transition: background-color 0.3s;
+}
+
+.sep {
+  color: white;
 }
 
 nav a:hover,

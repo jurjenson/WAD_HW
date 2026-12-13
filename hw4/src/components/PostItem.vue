@@ -30,10 +30,9 @@ export default {
 }
 
 .post {
-  border: 1px solid #ddd;
   border-radius: 8px;
   padding: 1rem;
-  background-color: #f9f9f9;
+  background-color: #ddd;
   transition: box-shadow 0.2s;
 }
 
@@ -43,7 +42,8 @@ export default {
 
 .date {
   font-size: 0.9rem;
-  color: #666;
+  color: #444;
+  text-align: right;
   margin-bottom: 0.75rem;
 }
 

@@ -1,12 +1,19 @@
 <template>
-  <main class="post-page">
-    <router-link to="/">Back to posts</router-link>
-    <p v-if="loading" class="status">Loading post...</p>
-    <p v-else-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-    <article v-else-if="post" class="post">
+  <main class="page">
+    <form class="card" @submit.prevent="updatePost">
+      <h1>A Post</h1>
       <p class="date">{{ formattedDate }}</p>
-      <p>{{ post.body }}</p>
-    </article>
+
+      <div class="row">
+        <label for="body">Body</label>
+        <input id="body" v-model="body" type="text" placeholder="body" required>
+      </div>
+
+      <div class="buttons">
+        <button type="submit">Update</button>
+        <button type="button" @click="deletePost">Delete</button>
+      </div>
+    </form>
   </main>
 </template>
 
@@ -16,8 +23,7 @@ export default {
   data() {
     return {
       post: null,
-      loading: true,
-      errorMessage: ''
+      body: ''
     }
   },
   computed: {
@@ -25,60 +31,103 @@ export default {
       return this.post ? new Date(this.post.date).toLocaleString() : ''
     }
   },
-  watch: {
-    '$route.params.id'() {
-      this.loadPost()
-    }
-  },
-  created() {
-    this.loadPost()
-  },
   methods: {
-    async loadPost() {
-      this.loading = true
-      this.errorMessage = ''
-      try {
-        const response = await fetch(`/posts/${encodeURIComponent(this.$route.params.id)}`, {
-          credentials: 'include'
-        })
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Could not load post')
-        this.post = result
-      } catch (error) {
-        this.errorMessage = error.message
-      } finally {
-        this.loading = false
-      }
+    async getPost() {
+      const id = this.$route.params.id
+      const response = await fetch('/posts/' + id, { credentials: 'include' })
+      this.post = await response.json()
+      this.body = this.post.body
+    },
+    async updatePost() {
+      const id = this.$route.params.id
+      await fetch('/posts/' + id, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: this.body })
+      })
+      this.$router.push('/')
+    },
+    async deletePost() {
+      const id = this.$route.params.id
+      await fetch('/posts/' + id, { method: 'DELETE', credentials: 'include' })
+      this.$router.push('/')
     }
+  },
+  mounted() {
+    this.getPost()
   }
 }
 </script>
 
 <style scoped>
-.post-page {
+.page {
   flex: 1;
-  width: min(100% - 2rem, 700px);
-  margin: 0 auto;
-  padding: 3rem 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 20px;
+  padding: 30px 16px;
+  background: #ccc;
+  border-radius: 8px;
 }
 
-.post {
-  margin-top: 1.5rem;
-  padding: 1.5rem;
+.card {
+  width: 100%;
+  max-width: 380px;
+  background: #eef3e2;
+  padding: 20px 25px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+h1 {
+  font-size: 1.1rem;
+  font-weight: normal;
+  text-align: center;
+}
+
+.date {
+  font-size: 13px;
+  color: #666;
+  text-align: right;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row label {
+  width: 75px;
+}
+
+.row input {
+  flex: 1;
+  padding: 7px 10px;
   border: 1px solid #ddd;
   border-radius: 8px;
-  background: #f9f9f9;
-  line-height: 1.6;
 }
 
-.date,
-.status {
-  margin-bottom: 1rem;
-  color: #666;
+.buttons {
+  display: flex;
+  justify-content: space-around;
 }
 
-.error {
-  margin-top: 1rem;
-  color: #b42318;
+button {
+  padding: 6px 28px;
+  border: none;
+  border-radius: 15px;
+  background: #8fb0e0;
+  color: white;
+  cursor: pointer;
 }
+
+button:hover {
+  background: #6f95d0;
+}
+
 </style>
