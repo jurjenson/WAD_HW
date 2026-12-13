@@ -122,6 +122,51 @@ app.get('/auth/logout', (req, res) => {
     res.clearCookie('jwt').status(200).json({ message: "Logged out" });
 });
 
+// ===================== POSTS =====================
+
+app.get('/posts', requireAuth, async (req, res) => {
+    try {
+        const posts = await pool.query(
+            "SELECT id, body, date FROM posts ORDER BY date DESC, id DESC"
+        );
+        res.json(posts.rows);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ error: "Could not load posts" });
+    }
+});
+
+app.get('/posts/:id', requireAuth, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return res.status(400).json({ error: "Invalid post id" });
+    }
+
+    try {
+        const post = await pool.query(
+            "SELECT id, body, date FROM posts WHERE id = $1",
+            [id]
+        );
+        if (post.rows.length === 0) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+        res.json(post.rows[0]);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ error: "Could not load post" });
+    }
+});
+
+app.delete('/posts', requireAuth, async (req, res) => {
+    try {
+        const result = await pool.query("DELETE FROM posts");
+        res.json({ deleted: result.rowCount });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ error: "Could not delete posts" });
+    }
+});
+
 app.listen(port, () => {
     console.log("Server is listening to port " + port);
 });

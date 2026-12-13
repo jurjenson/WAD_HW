@@ -1,13 +1,25 @@
 <template>
   <div class="home">
-    <div class="side"></div>
+    <main class="posts">
+      <div class="home-header">
+        <h1>Posts</h1>
+        <div class="actions">
+          <router-link class="button" :to="{ name: 'add-post' }">Add post</router-link>
+          <button type="button" :disabled="loading || deleting" @click="deleteAll">
+            {{ deleting ? 'Deleting...' : 'Delete all' }}
+          </button>
+          <button type="button" :disabled="loggingOut" @click="logout">
+            {{ loggingOut ? 'Logging out...' : 'Logout' }}
+          </button>
+        </div>
+      </div>
 
-    <div class="posts">
-      <PostItem v-for="post in posts" :key="post.id" :id="post.id" />
-      <button class="reset-btn" @click="resetLikes">Reset likes</button>
-    </div>
+      <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
+      <p v-else-if="loading" class="status">Loading posts...</p>
+      <p v-else-if="posts.length === 0" class="status">There are no posts yet.</p>
 
-    <div class="side"></div>
+      <PostItem v-for="post in posts" :key="post.id" :post="post" />
+    </main>
   </div>
 </template>
 
@@ -22,44 +34,125 @@ export default {
       return this.$store.getters.allPosts
     }
   },
+  data() {
+    return {
+      loading: true,
+      deleting: false,
+      loggingOut: false,
+      errorMessage: ''
+    }
+  },
   methods: {
-    resetLikes() {
-      this.$store.commit('resetLikes')
+    async loadPosts() {
+      this.loading = true
+      this.errorMessage = ''
+      try {
+        await this.$store.dispatch('fetchPosts')
+      } catch (error) {
+        this.errorMessage = error.message
+      } finally {
+        this.loading = false
+      }
+    },
+    async deleteAll() {
+      this.errorMessage = ''
+      this.deleting = true
+      try {
+        const response = await fetch('/posts', {
+          method: 'DELETE',
+          credentials: 'include'
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Could not delete posts')
+        this.$store.commit('setPosts', [])
+      } catch (error) {
+        this.errorMessage = error.message
+      } finally {
+        this.deleting = false
+      }
+    },
+    async logout() {
+      this.errorMessage = ''
+      this.loggingOut = true
+      try {
+        const response = await fetch('/auth/logout', { credentials: 'include' })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Could not log out')
+        await this.$router.replace({ name: 'login' })
+      } catch (error) {
+        this.errorMessage = error.message
+      } finally {
+        this.loggingOut = false
+      }
     }
   },
   mounted() {
-    this.$store.dispatch('fetchPosts')
+    this.loadPosts()
   }
 }
 </script>
 
 <style scoped>
 .home {
-  display: flex;
-  gap: 20px;
+  flex: 1;
   padding: 20px;
 }
 
-.side {
-  flex: 1;
-  background-color: #ddd;
-  border-radius: 8px;
-}
-
 .posts {
-  width: 600px;
+  width: min(100%, 700px);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.reset-btn {
-  margin: 0 auto;
-  padding: 10px 20px;
+.home-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.button,
+.actions button {
+  display: inline-block;
+  padding: 0.6rem 1rem;
   border: none;
-  border-radius: 20px;
-  background-color: #7aa7e0;
+  border-radius: 5px;
+  background-color: #333;
   color: white;
+  font: inherit;
   cursor: pointer;
+  text-decoration: none;
+}
+
+.actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.error {
+  color: #b42318;
+}
+
+.status {
+  color: #555;
+}
+
+@media (max-width: 600px) {
+  .home {
+    padding: 16px;
+  }
+
+  .home-header {
+    align-items: flex-start;
+  }
 }
 </style>

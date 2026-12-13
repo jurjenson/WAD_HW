@@ -1,12 +1,10 @@
 const Pool = require('pg').Pool;
-
-
 const pool = new Pool({
-    user: "postgres",
-    password: "postgres",
-    database: "hw4",
-    host: "localhost",
-    port: "5432"
+    user: process.env.PGUSER || "postgres",
+    password: process.env.PGPASSWORD || "postgres",
+    database: process.env.PGDATABASE || "hw4",
+    host: process.env.PGHOST || "localhost",
+    port: Number(process.env.PGPORT || 5432)
 });
 
 const execute = async (query) => {

@@ -2,6 +2,8 @@
   <header>
       <nav>
         <router-link to="/">Home</router-link>
+        <router-link to="/contacts">Contact us</router-link>
+        <router-link to="/login">Log in</router-link>
         <router-link to="/signup">Signup</router-link>
       </nav>
   </header>

@@ -8,7 +8,7 @@
 
       <div class="row">
         <label for="password">Password</label>
-        <input id="password" type="password" v-model="password" placeholder="Password" />
+        <input id="password" type="password" v-model="password" placeholder="Password" required />
       </div>
 
       <div v-if="errors.length" class="errors">
@@ -18,22 +18,24 @@
         </ul>
       </div>
 
-      <p v-if="success" class="success">Signup successful!</p>
+      <p v-if="errorMessage" class="errors" role="alert">{{ errorMessage }}</p>
 
-      <button type="submit">Signup</button>
+      <button type="submit" :disabled="submitting">{{ submitting ? 'Signing up...' : 'Signup' }}</button>
+      <p class="login-link">Already registered? <router-link to="/login">Log in</router-link></p>
     </form>
   </div>
 </template>
 
 <script>
 export default {
-  name: "SignupView",
+  name: 'SignupView',
   data() {
     return {
-      email: "",
-      password: "",
+      email: '',
+      password: '',
       errors: [],
-      success: false,
+      errorMessage: '',
+      submitting: false
     };
   },
   methods: {
@@ -53,9 +55,33 @@ export default {
         errors.push('Should include the character "_"');
       return errors;
     },
-    signup() {
-       this.errors = this.validatePassword(this.password);
-       this.success = this.errors.length === 0;
+    async signup() {
+      this.errors = this.validatePassword(this.password)
+      this.errorMessage = ''
+      if (this.errors.length) return
+
+      this.submitting = true
+      try {
+        const response = await fetch('/auth/signup', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: this.email, password: this.password })
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Signup failed')
+        await this.$router.push({ name: 'home' })
+      } catch (error) {
+        if (error instanceof SyntaxError) {
+          this.errorMessage = 'The server returned an invalid response. Please try again.'
+        } else {
+          this.errorMessage = error.message === 'Failed to fetch'
+            ? 'Unable to reach the server. Please try again.'
+            : error.message
+        }
+      } finally {
+        this.submitting = false
+      }
     },
   },
 };
@@ -116,6 +142,11 @@ export default {
   margin: 0;
 }
 
+.login-link {
+  text-align: center;
+  font-size: 14px;
+}
+
 button {
   align-self: center;
   padding: 6px 22px;
@@ -128,5 +159,10 @@ button {
 
 button:hover {
   background: #6f95d0;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 </style>
